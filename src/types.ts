@@ -1,12 +1,29 @@
 export interface User {
   id: string;
-  name: string;
+  username: string;
   email: string;
+  createdAt: string;
 }
-
-export interface Post {
+export interface Link {
   id: string;
   title: string;
-  content: string;
-  authorId: string;
+  url: string;
+  description?: string | null;
+  createdAt: string;
+  voteScore: number;
+  hotScore: number;
+}
+
+export interface Vote {
+  id: string;
+  linkId: string;
+  value: 1 | -1;
+  voterId: string;
+}
+
+export interface Comment {
+  id: string;
+  linkId: string;
+  text: string;
+  createdAt: string;
 }
