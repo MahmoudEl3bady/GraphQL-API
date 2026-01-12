@@ -1,7 +1,6 @@
 export const typeDefs = `
-  type User{
+  type User {
     id: ID!
-    email: String!
     username: String!
     createdAt: String!
   }
@@ -12,37 +11,61 @@ export const typeDefs = `
     url: String!
     description: String
     createdAt: String!
+
+    author: User!
+
     voteScore: Int!
     hotScore: Float!
-    votes: [Vote!]!
-    comments: [Comment!]!
-  }
 
-  type Vote {
-    id: ID!
-    value: Int!
-    voterId: String!
+    comments: [Comment!]!
   }
 
   type Comment {
     id: ID!
     text: String!
     createdAt: String!
+    author: User!
+  }
+
+  enum VoteValue {
+    UP
+    DOWN
+  }
+
+  enum LinkSort {
+    HOT
+    NEW
   }
 
   type Query {
-    healthz: String
-    links(sort: String = "hot"): [Link!]!
+    healthz: Boolean!
+
+    links(
+      sort: LinkSort = HOT
+      limit: Int = 20
+      offset: Int = 0
+    ): [Link!]!
+
     link(id: ID!): Link
-    user(username: String): User
+
+    me: User
   }
 
   type Mutation {
-    createLink(title: String!, url: String!, description: String): Link!
-    vote(linkId: ID!, value: Int!, voterId: String!): Link!
-    addComment(linkId: ID!, text: String!): Comment!
-    createUser(username: String!, email: String!) : User!  
-  }
+    createLink(
+      title: String!
+      url: String!
+      description: String
+    ): Link!
 
-  
+    vote(
+      linkId: ID!
+      value: VoteValue!
+    ): Boolean!
+
+    addComment(
+      linkId: ID!
+      text: String!
+    ): Comment!
+  }
 `;

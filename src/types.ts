@@ -1,29 +1,35 @@
-export interface User {
+export interface UserRow {
   id: string;
   username: string;
-  email: string;
-  createdAt: string;
+  created_at: string;
 }
-export interface Link {
+
+export interface LinkRow {
   id: string;
   title: string;
   url: string;
-  description?: string | null;
-  createdAt: string;
-  voteScore: number;
-  hotScore: number;
+  description: string | null;
+  user_id: string;
+  created_at: string;
 }
 
-export interface Vote {
+export interface VoteRow {
   id: string;
-  linkId: string;
+  link_id: string;
+  user_id: string;
   value: 1 | -1;
-  voterId: string;
+  created_at: string;
 }
 
-export interface Comment {
+export interface CommentRow {
   id: string;
-  linkId: string;
+  link_id: string;
+  user_id: string;
   text: string;
-  createdAt: string;
+  created_at: string;
+}
+
+export enum LinkSort {
+  HOT,
+  NEW,
 }
