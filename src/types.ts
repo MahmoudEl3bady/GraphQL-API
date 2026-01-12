@@ -1,3 +1,5 @@
+import { SupabaseClient, User } from "@supabase/supabase-js";
+
 export interface UserRow {
   id: string;
   username: string;
@@ -32,4 +34,10 @@ export interface CommentRow {
 export enum LinkSort {
   HOT,
   NEW,
+}
+
+export interface GraphQLContext {
+  supabase: SupabaseClient;
+  user: User | null;
+  timestamp: string;
 }

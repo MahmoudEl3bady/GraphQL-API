@@ -1,4 +1,4 @@
-import db from "../db";
+import { GraphQLContext } from "../types";
 import { LinkSort } from "../types";
 
 export const resolvers = {
@@ -7,13 +7,21 @@ export const resolvers = {
 
     links: async (
       _parent: any,
-      args: { sort?: LinkSort; limit?: number; offset?: number }
+      args: { sort?: LinkSort; limit?: number; offset?: number },
+      context: GraphQLContext
     ) => {
       const { sort = LinkSort.HOT, limit = 20, offset = 0 } = args;
 
-      let query = db
+      let query = context.supabase
         .from("links")
-        .select("*")
+        .select(
+          `
+          *,
+          author:users!user_id(*),
+          votes(value),
+          comments(*, author:users(*))
+        `
+        )
         .range(offset, offset + limit - 1);
 
       if (sort === LinkSort.NEW) {
@@ -30,10 +38,21 @@ export const resolvers = {
       return data;
     },
 
-    link: async (_parent: any, args: { id: string }) => {
-      const { data, error } = await db
+    link: async (
+      _parent: any,
+      args: { id: string },
+      context: GraphQLContext
+    ) => {
+      const { data, error } = await context.supabase
         .from("links")
-        .select("*")
+        .select(
+          `
+          *,
+          author:users!user_id(*),
+          votes(value),
+          comments(*, author:users(*))
+        `
+        )
         .eq("id", args.id)
         .single();
 
@@ -44,93 +63,86 @@ export const resolvers = {
 
       return data;
     },
-  },
 
-  Link: {
-    author: async (parent: any) => {
-      const { data, error } = await db
+    me: async (_parent: any, _args: any, context: GraphQLContext) => {
+      if (!context.user) {
+        return null;
+      }
+
+      const { data, error } = await context.supabase
         .from("users")
         .select("*")
-        .eq("id", parent.user_id)
+        .eq("id", context.user.id)
         .single();
 
       if (error) {
         console.error("Error fetching user:", error);
-        throw new Error("Failed to fetch author");
+        return null;
       }
-
-      return data;
-    },
-
-    voteScore: async (parent: any) => {
-      const { data, error } = await db
-        .from("votes")
-        .select("value")
-        .eq("link_id", parent.id);
-
-      if (error) return 0;
-
-      return data.reduce((sum, vote) => sum + vote.value, 0);
-    },
-
-    hotScore: async (parent: any) => {
-      const ageHours =
-        (Date.now() - new Date(parent.created_at).getTime()) / (1000 * 60 * 60);
-
-      const { data } = await db
-        .from("votes")
-        .select("value")
-        .eq("link_id", parent.id);
-
-      const voteScore = data?.reduce((sum, vote) => sum + vote.value, 0) || 0;
-
-      return voteScore / (ageHours + 2);
-    },
-
-    comments: async (parent: any) => {
-      const { data, error } = await db
-        .from("comments")
-        .select("*")
-        .eq("link_id", parent.id)
-        .order("created_at", { ascending: false });
-
-      if (error) return [];
 
       return data;
     },
   },
 
-  Comment: {
-    author: async (parent: any) => {
-      const { data, error } = await db
-        .from("users")
-        .select("*")
-        .eq("id", parent.user_id)
-        .single();
+  User: {
+    createdAt: (parent: any) => parent.created_at,
+  },
 
-      if (error) throw new Error("Failed to fetch comment author");
+  Link: {
+    author: (parent: any) => parent.author,
 
-      return data;
+    voteScore: (parent: any) => {
+      if (!parent.votes || parent.votes.length === 0) return 0;
+      return parent.votes.reduce(
+        (sum: number, vote: any) => sum + vote.value,
+        0
+      );
     },
+
+    hotScore: (parent: any) => {
+      const ageHours =
+        (Date.now() - new Date(parent.created_at).getTime()) / (1000 * 60 * 60);
+
+      const voteScore = parent.votes
+        ? parent.votes.reduce((sum: number, vote: any) => sum + vote.value, 0)
+        : 0;
+
+      return voteScore / (ageHours + 2);
+    },
+
+    comments: (parent: any) => parent.comments || [],
+  },
+
+  Comment: {
+    author: (parent: any) => parent.author,
   },
 
   Mutation: {
     createLink: async (
       _parent: any,
       args: { title: string; url: string; description?: string },
-      context: any
+      context: GraphQLContext
     ) => {
-      const userId = "9b447f29-e51a-4213-8c01-aec2b1bdbe84";
+      if (!context.user) {
+        throw new Error("You must be logged in to create a link");
+      }
 
-      const { data, error } = await db
+      const { data, error } = await context.supabase
         .from("links")
         .insert({
           title: args.title,
           url: args.url,
           description: args.description,
-          user_id: userId,
+          user_id: context.user.id,
         })
-        .select()
+        .select(
+          `
+          *,
+          author:users!user_id(*),
+          votes(value),
+          comments(*, author:users(*))
+        `
+        )
         .single();
 
       if (error) {
@@ -144,16 +156,18 @@ export const resolvers = {
     vote: async (
       _parent: any,
       args: { linkId: string; value: "UP" | "DOWN" },
-      context: any
+      context: GraphQLContext
     ) => {
+      if (!context.user) {
+        throw new Error("You must be logged in to vote");
+      }
+
       const voteValue = args.value === "UP" ? 1 : -1;
 
-      const userId = "9b447f29-e51a-4213-8c01-aec2b1bdbe84";
-
-      const { error } = await db.from("votes").upsert(
+      const { error } = await context.supabase.from("votes").upsert(
         {
           link_id: args.linkId,
-          user_id: userId,
+          user_id: context.user.id,
           value: voteValue,
         },
         {
@@ -172,18 +186,25 @@ export const resolvers = {
     addComment: async (
       _parent: any,
       args: { linkId: string; text: string },
-      context: any
+      context: GraphQLContext
     ) => {
-      const userId = "9b447f29-e51a-4213-8c01-aec2b1bdbe84";
+      if (!context.user) {
+        throw new Error("You must be logged in to comment");
+      }
 
-      const { data, error } = await db
+      const { data, error } = await context.supabase
         .from("comments")
         .insert({
           link_id: args.linkId,
-          user_id: userId,
+          user_id: context.user.id,
           text: args.text,
         })
-        .select()
+        .select(
+          `
+          *,
+          author:users(*)
+        `
+        )
         .single();
 
       if (error) {
