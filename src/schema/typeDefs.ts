@@ -58,6 +58,27 @@ export const typeDefs = `
       description: String
     ): Link!
 
+    updateLink(
+    linkId: ID!
+    title:String
+    url: String
+    description: String
+    ): Link!
+
+
+    deleteLink(
+    linkId: ID!
+    ): Link!
+    
+    deleteComment(
+      commentId: ID! 
+    ): Comment!
+
+    updateComment(
+    commentId: ID!
+    text: String!  
+    ): Comment!
+    
     vote(
       linkId: ID!
       value: VoteValue!
