@@ -92,6 +92,23 @@ export const resolvers = {
 
       return data;
     },
+    async foundLinks(
+      _parent: any,
+      _args: { title: string },
+      context: GraphQLContext,
+    ) {
+      const { title } = _args;
+      if (!context.user) {
+        throw new Error("You must be logged in to search for links!");
+      }
+
+      const { data: links, error } = await context.supabase
+        .from("links")
+        .select("*");
+
+      const result = links?.filter((lnk) => lnk.title.includes(title));
+      return result;
+    },
   },
 
   User: {

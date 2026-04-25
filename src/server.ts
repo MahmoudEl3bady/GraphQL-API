@@ -76,7 +76,7 @@ app.all(
           global: {
             headers: token ? { Authorization: `Bearer ${token}` } : {},
           },
-        }
+        },
       );
 
       let user = null;
@@ -93,7 +93,7 @@ app.all(
         timestamp: new Date().toISOString(),
       };
     },
-  })
+  }),
 );
 
 app.get("/", (_req, res) => {
@@ -113,6 +113,6 @@ app.get("/", (_req, res) => {
 app.listen(PORT, () => {
   console.log(`Server ready at http://localhost:${PORT}/graphql`);
   console.log(
-    `Auth endpoints at http://localhost:${PORT}/auth/signup and /signin`
+    `Auth endpoints at http://localhost:${PORT}/auth/signup and /signin`,
   );
 });

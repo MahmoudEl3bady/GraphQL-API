@@ -47,7 +47,11 @@ export const typeDefs = `
     ): [Link!]!
 
     link(id: ID!): Link
-
+    
+    foundLinks (
+      title: String!
+    ): [Link!]!
+    
     me: User
   }
 
@@ -88,5 +92,6 @@ export const typeDefs = `
       linkId: ID!
       text: String!
     ): Comment!
+  
   }
 `;
